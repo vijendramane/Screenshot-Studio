@@ -1,0 +1,13 @@
+# Private local editing material — never commit actual work screenshots.
+*.ssproject
+*.png
+*.jpg
+*.jpeg
+*.webp
+*.gif
+*.bmp
+.env*
+.DS_Store
+node_modules/
+__pycache__/
+dist/
