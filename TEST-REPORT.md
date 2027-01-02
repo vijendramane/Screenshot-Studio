@@ -1,19 +1,12 @@
-# Browser edition validation
+# Snaply browser checks
 
-The editor was converted from Screenshot Studio 5 without the Python server or native Tesseract CLI. The user-provided test screenshots are excluded from this repository.
+A separate local Chrome test page generated four 32 px Inter sentences, ran the bundled OCR worker, applied individual replacements, and measured the distance between the changed number and the next detected word in source-image pixels.
 
-| Test | Result |
-|---|---|
-| Browser OCR application bundle | Tesseract.js 7 browser distribution loaded successfully |
-| SIMD WebAssembly worker | Actual browser worker bundle executed with local SIMD LSTM WASM and English model |
-| Generic WebAssembly fallback | Actual browser worker bundle executed with local scalar LSTM WASM and English model |
-| GitHub Pages-style path | All assets resolved under /Screenshot-Studio/ on a static file server |
-| Network behavior | OCR worker fetched only same-origin static assets using GET; image recognition passed bytes to the worker in memory |
-| Dark-theme small-text screenshot | All 12 metadata tokens detected, including 4.6k, Version, 10, minutes and ago |
-| Scan small text | Recovered all 12 tokens after simulating missed OCR regions, retaining existing edited pixels |
-| Full screenshot | 103 detected regions; target values and both project names recognized |
-| Image edits | After numeric edits, no pixels outside the two selected number regions changed |
-| Compare original | Original and edited canvas pixels matched expected snapshots |
-| Static asset serving | HTML, CSS, JavaScript, worker, WebAssembly, model and font assets accessible at nested project URL |
+| Text after the number | Change | Gap before | Gap after | Following text moved |
+|---|---|---:|---:|---:|
+| open issues today | 4 to 100 | 12 | 12 | +35 |
+| open issues today | 100 to 4 | 12 | 12 | −32 |
+| pending reviews | 4 to 100 | 13 | 13 | +35 |
+| pending reviews | 100 to 4 | 13 | 13 | −33 |
 
-The tests ran the actual bundled browser worker JavaScript and WebAssembly via a browser-API harness backed by Node worker threads, using a native Canvas renderer and a local static HTTP server. This is more than a mocked OCR test, but is not a full Chrome/Safari UI test. A browser binary was unavailable in the executor. Full interactive macOS testing, live GitHub Pages deployment, and exact identification of arbitrary rasterized fonts remain unverified.
+Undo reduced the edit count to three and redo restored four. In a separate SonarQube test, OCR found 103 regions. A change from 51 to 100 was previewed and applied in compact mode. Chrome reported a PNG download. These checks cover a desktop Chrome viewport. They do not guarantee exact font identity or reliable grouping on every screenshot.

@@ -9,7 +9,7 @@ function setCompare(on){
 function refreshChanges(){
  $('changes').replaceChildren();$('changeCount').textContent=edits.length;
  if(!edits.length){const p=document.createElement('p');p.className='empty-list';p.textContent='Your edits will appear here.';$('changes').append(p);return}
- for(const e of edits){const b=document.createElement('button');b.textContent=e.originalText+' → '+(e.text||'(removed)');b.title=b.textContent;b.onclick=()=>{if(['manual','smallscan'].includes(mode))changeMode('words');select(e.region);$('boxes').querySelector('[data-id="'+e.id+'"]')?.scrollIntoView({block:'nearest',inline:'nearest'})};$('changes').append(b)}
+ for(const e of [...edits].reverse()){const b=document.createElement('button');b.dataset.region=e.id;const old=document.createElement('span'),now=document.createElement('strong');old.textContent=e.originalText||'Manual selection';now.textContent='→ '+(e.text||'(removed)');b.append(old,now);b.title=b.textContent;b.onclick=()=>{if(['manual','smallscan'].includes(mode))changeMode('words');select(e.region);$('boxes').querySelector('[data-id="'+e.id+'"]')?.scrollIntoView({block:'nearest',inline:'nearest'})};$('changes').append(b)}
 }
 function copyStyle(region){
  if(!draft||!stylePicking)return;
@@ -25,7 +25,7 @@ function fileDataURL(file){
  return new Promise((resolve,reject)=>{const r=new FileReader();r.onload=()=>resolve(String(r.result));r.onerror=reject;r.readAsDataURL(file)});
 }
 function validateProject(p){
- if(!p||p.format!=='ScreenshotStudio' || p.version!==1||typeof p.image!=='string'||!p.image.startsWith('data:image/png;base64,')||p.image.length>100e6||!Array.isArray(p.words)||!Array.isArray(p.edits)||!Array.isArray(p.fonts||[]))throw Error('This is not a valid Screenshot Studio project.');
+ if(!p||p.format!=='ScreenshotStudio' || p.version!==1||typeof p.image!=='string'||!p.image.startsWith('data:image/png;base64,')||p.image.length>100e6||!Array.isArray(p.words)||!Array.isArray(p.edits)||!Array.isArray(p.fonts||[]))throw Error('This is not a valid Snaply project.');
  if(p.words.length>15000||p.edits.length>15000||(p.fonts||[]).length>30)throw Error('Project exceeds supported limits.');
  const finite=(v,min,max)=>typeof v==='number'&&Number.isFinite(v)&&v>=min&&v<=max;
  const str=(s,max=3000)=>typeof s==='string'&&s.length<=max;
@@ -83,7 +83,7 @@ async function openProjectFile(file){
   const reloaded=p.edits.map(e=>({...e,font:mapping[e.font]||e.font,replaceAll:false}));
   if(reloaded.some(e=>!fonts.includes(e.font)))throw Error('Project contains a missing font.');
   ++generation;scanning=false;fitCache.clear();glyphCache=null;draft=null;selected=null;undo=[];redo=[];words=p.words;lines=expandGroups(words);edits=reloaded;source.width=view.width=im.width;source.height=view.height=im.height;sctx.drawImage(im,0,0);imageName=String(p.imageName||'Screenshot').slice(0,255);
-  $('fileName').textContent=imageName;$('dimensions').textContent=im.width+' × '+im.height;$('engine').textContent=String(p.engine||'Project').slice(0,30);$('empty').hidden=true;$('stage').hidden=false;autoZoom=true;compareOriginal=false;$('search').value='';closeInspector();setCompare(false);changeMode('words');updateZoom();status('Project loaded · '+edits.length+' editable changes');
+  resetLists();$('fileName').textContent=imageName;$('dimensions').textContent=im.width+' × '+im.height;$('engine').textContent=String(p.engine||'Project').slice(0,30);$('empty').hidden=true;$('stage').hidden=false;autoZoom=true;compareOriginal=false;$('search').value='';closeInspector();setCompare(false);changeMode('words');updateZoom();status('Project loaded · '+edits.length+' editable changes');
  }catch(err){status('Unable to open project: '+err.message)}
 }
 function restoreSelected(){
@@ -99,9 +99,6 @@ $('fontUpload').onclick=()=>$('fontFile').click();
 $('fontFile').onchange=()=>{const f=$('fontFile').files[0];if(f)importFont(f);$('fontFile').value=''};
 $('restoreSelection').onclick=restoreSelected;
 $('pickStyle').onclick=()=>{if(!draft||draft.region.parts)return;stylePicking=!stylePicking;drawBoxes();status(stylePicking?'Click a reference word with the desired typography.':'Style copy cancelled');};
-$('viewport').addEventListener('dragover',()=> $('viewport').classList.add('dragover'));
-$('viewport').addEventListener('dragleave',()=> $('viewport').classList.remove('dragover'));
-$('viewport').addEventListener('drop',()=> $('viewport').classList.remove('dragover'));
 document.addEventListener('keydown',e=>{
  if(['INPUT','TEXTAREA','SELECT'].includes(document.activeElement?.tagName))return;
  if(e.key==='Escape'){if(stylePicking){stylePicking=false;drawBoxes();status('Style copy cancelled')}else if(draft)closeInspector();return}

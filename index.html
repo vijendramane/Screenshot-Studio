@@ -4,14 +4,15 @@
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="description" content="Browser-based screenshot editor with local OCR, precise text replacement and typography matching.">
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; worker-src 'self'; connect-src 'self' data: blob:; img-src 'self' data: blob:; font-src 'self' data: blob:; object-src 'none'; base-uri 'self'; form-action 'none'">
-<title>Screenshot Studio</title><link rel="stylesheet" href="styles.css">
-</head>
+<title>Snaply</title><link rel="stylesheet" href="styles.css">
+<link rel="stylesheet" href="snaply.css"></head>
 <body>
 <header class="topbar">
- <div class="brand"><div class="logo">S<span>.</span></div><div><strong>Screenshot Studio</strong><small>Precision text editing</small></div></div>
- <div class="file-title"><span id="fileName">Untitled screenshot</span><span class="local"><i></i> Local browser workspace</span></div>
- <div class="head-actions">
-  <button id="open" class="secondary">＋ Open image</button><input type="file" id="file" accept="image/*" hidden>
+ <div class="brand"><div class="logo"><svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="3"><path d="M3 11V4h7m12 0h7v7M3 21v7h7m12 0h7v-7M10 13v-3h12v3m-6-3v12m-4 0h8"/></svg></div><div><strong>Snaply</strong><small>Precision text editing</small></div></div>
+ <div class="file-title"><span id="fileName">Untitled screenshot</span><span class="local"><i></i> On this device</span></div>
+ <div class="head-actions">   <div class="history-actions"><button id="undo" title="Undo (⌘Z)" disabled>↶</button><button id="redo" title="Redo (⌘⇧Z)" disabled>↷</button></div>
+<button id="theme" title="Switch theme" aria-label="Switch theme">☾</button><button id="focusMode" title="Toggle compact editor" aria-label="Toggle compact editor">◫</button>
+  <button id="open" class="secondary">Open image</button><input type="file" id="file" accept="image/*" hidden>
   <button id="openProject" class="secondary">Open project</button><input type="file" id="projectFile" accept=".ssproject,.json,application/json" hidden>
   <button id="saveProject" class="secondary" disabled>Save project</button>
   <button id="export" class="primary" disabled>Export PNG <span aria-hidden="true">↗</span></button>
@@ -19,31 +20,28 @@
 </header>
 <main>
  <nav class="leftbar" aria-label="Editing tools">
-  <div class="panel-heading"><span>TOOLS</span><span class="version">WEB</span></div>
-  <div class="toolset">
-   <button id="words" class="tool active"><span class="tool-icon">T</span><div><strong>Text</strong><small>All detected words</small></div><kbd>1</kbd></button>
-   <button id="numbers" class="tool"><span class="tool-icon mono">#</span><div><strong>Numbers</strong><small>Values and metrics</small></div><kbd>2</kbd></button>
-   <button id="lines" class="tool"><span class="tool-icon">≡</span><div><strong>Lines</strong><small>Keep word formatting</small></div><kbd>3</kbd></button>
-   <button id="smallscan" class="tool"><span class="tool-icon">⌕</span><div><strong>Scan small text</strong><small>Drag to re-detect</small></div><kbd>5</kbd></button><button id="manual" class="tool"><span class="tool-icon">▧</span><div><strong>Manual select</strong><small>Draw a text region</small></div><kbd>4</kbd></button>
-  </div>
-  <div class="panel-heading search-heading"><span>DETECTED TEXT</span><span class="counter" id="regionCount">0</span></div>
-  <div class="search-wrap"><span aria-hidden="true">⌕</span><input id="search" placeholder="Search words or values" aria-label="Search detected text"></div>
-  <div id="results" class="results-list"><p class="empty-list">Open an image to detect text.</p></div>
-  <div class="panel-heading changes-heading"><span>CHANGES</span><span class="counter" id="changeCount">0</span></div>
-  <div id="changes" class="changes-list"><p class="empty-list">Your edits will appear here.</p></div>
+  <div class="switch"><button id="det" aria-pressed="true">Detected text <span id="regionCount">0</span></button><button id="hist" aria-pressed="false">Changes <span id="changeCount">0</span></button></div>
+  <div class="search-wrap"><input id="search" type="search" placeholder="Search detected text" aria-label="Search detected text"></div>
+  <div id="results" class="results-list" tabindex="0" aria-label="Detected text"><p class="empty-list">Open a screenshot to see its text.</p></div>
+  <div id="changes" class="changes-list" tabindex="0" aria-label="Changes" hidden><p class="empty-list">Your edits will appear here.</p></div>
   <div class="left-bottom"><button id="reset" class="secondary full" disabled>Restore original image</button><button id="rescan" class="secondary full" title="Restore the original before detecting text again" disabled>Re-run text detection</button><label class="toggle precision-option"><input type="checkbox" id="precisionOCR" checked><span>Enhanced small-text OCR</span></label></div>
  </nav>
  <section class="workspace">
-  <div class="toolbar">
-   <div class="history-actions"><button id="undo" title="Undo (⌘Z)" disabled>↶</button><button id="redo" title="Redo (⌘⇧Z)" disabled>↷</button></div>
+    <div class="toolset">
+   <button id="words" class="tool active"><span class="tool-icon">T</span><div><strong>Text</strong><small>All detected words</small></div><kbd>1</kbd></button>
+   <button id="numbers" class="tool"><span class="tool-icon mono">#</span><div><strong>Numbers</strong><small>Values and metrics</small></div><kbd>2</kbd></button>
+   <button id="lines" class="tool"><span class="tool-icon">≡</span><div><strong>Lines</strong><small>Keep word formatting</small></div><kbd>3</kbd></button>
+   <button id="smallscan" class="tool"><span class="tool-icon">⌕</span><div><strong>Small text</strong><small>Drag to re-detect</small></div><kbd>5</kbd></button><button id="manual" class="tool"><span class="tool-icon">▧</span><div><strong>Select area</strong><small>Draw a text region</small></div><kbd>4</kbd></button>
+  </div>
+<div class="toolbar">
    <div class="separator"></div>
-   <button id="compare" class="compare" aria-pressed="false" title="Toggle original image (Space)" disabled>◐ <span>Before / after</span></button>
-   <label class="toggle region-toggle"><input type="checkbox" id="regions"> <span>Show regions</span></label>
+   <button id="compare" class="compare" aria-pressed="false" title="Toggle original image (Space)" disabled>◐ <span>Compare</span></button>
+   <label class="toggle region-toggle"><input type="checkbox" id="regions"> <span>Regions</span></label>
    <div class="zoom"><button id="minus" title="Zoom out">−</button><span id="zoomLabel">Fit</span><button id="plus" title="Zoom in">＋</button><button id="fit" title="Fit to view">Fit</button></div>
   </div>
-  <div id="viewport">
+  <div id="quick" hidden><input id="inlineEdit" aria-label="Quick replacement"><button id="quickApply" class="primary" title="Apply edit">✓</button><button id="quickCancel" title="Cancel edit">×</button><span hidden id="quickWarning"></span></div><div id="viewport">
    <div id="empty">
-    <div class="empty-card"><div class="upload-icon">▧</div><h1>Make any screenshot editable.</h1><p>Upload or paste a screenshot. Select the words you want to edit and preserve the rest of the image.</p><button class="primary" id="emptyOpen">Open screenshot</button><div class="formats">PNG · JPG · WebP · Clipboard</div></div>
+    <div class="empty-card"><div class="art" aria-hidden="true"><div class="photo"><i></i></div><b> T </b></div><h1>Drop your screenshot here</h1><p>Or paste from your clipboard with <kbd id="pasteKey">Ctrl V</kbd></p><button class="primary" id="emptyOpen">Choose screenshot</button><div class="formats">PNG &nbsp; · &nbsp; JPG &nbsp; · &nbsp; WebP</div></div>
     <div class="privacy-line"><span>●</span> Images stay on your device.</div>
    </div>
    <div id="stage" hidden><canvas id="preview"></canvas><div id="boxes"></div><span id="originalBadge" hidden>ORIGINAL IMAGE</span></div>
@@ -52,24 +50,24 @@
  </section>
  <aside class="inspector-panel">
   <div class="aside-head"><h2>Inspector</h2><span class="pill" id="engine">OCR</span></div>
-  <div id="hint" class="hint"><div class="hint-icon">↖</div><strong>Select a word or number</strong><p>Click text in the image to replace it directly. Use the Numbers tool for individual values.</p><div class="shortcut"><kbd>Enter</kbd> Apply edit</div><div class="shortcut"><kbd>Esc</kbd> Cancel edit</div></div>
+  <div id="hint" class="hint"><div class="hint-icon">T</div><strong>Edit text in place</strong><p>Click a word or number to match its style and preview your changes.</p><div class="shortcut"><kbd>Space</kbd> Compare original</div><div class="shortcut"><kbd>Enter</kbd> Apply edit</div><div class="shortcut"><kbd>Esc</kbd> Cancel edit</div></div>
   <div id="inspector" hidden>
-   <div class="selection-head"><span class="eyebrow">SELECTED TEXT</span><span id="selectedKind" class="pill">Word</span></div>
+   <div class="selection-head"><span class="eyebrow">ORIGINAL TEXT</span><span id="selectedKind" class="pill">Word</span></div>
    <div id="sourceText" class="source-text">—</div>
    <div class="detail-row"><span id="selectedSize">—</span><span id="match" class="match-pill">Auto match</span></div>
    <p id="lineNote" class="notice" hidden>Only changed words are redrawn.</p>
    <label class="field-label">Replacement<input id="replacement" spellcheck="false" autocomplete="off" placeholder="Type replacement"></label>
-   <label id="allWrap" class="toggle" hidden><input type="checkbox" id="applyAll"><span id="allLabel">Replace matching words</span></label>
+   <p id="flowNote" role="status" hidden></p><label id="allWrap" class="toggle" hidden><input type="checkbox" id="applyAll"><span id="allLabel">Replace matching words</span></label>
    <button id="zoomSelected" class="secondary full zoom-selected">Zoom to selected text</button><div class="apply-row"><button class="primary" id="apply">Apply edit <kbd>↵</kbd></button><button id="cancel" class="secondary">Cancel</button></div>
    <button id="restoreSelection" class="text-button" hidden>Restore this text</button>
    <details id="advanced">
-    <summary>Fine-tune typography <span>⌄</span></summary>
+    <summary>Typography <span>⌄</span></summary>
     <label class="field-label">OCR text<input id="originalText" spellcheck="false"></label>
     <label class="field-label">Font family<select id="font"></select></label>
     <div class="two"><label class="field-label">Font size (px)<input id="size" type="number" min="5" max="300" step=".25"></label><label class="field-label">Weight<select id="weight"><option>400</option><option>500</option><option>600</option><option>700</option></select></label></div>
     <div class="two"><label class="field-label">Tracking<input id="spacing" type="number" step=".1" min="-3" max="10"></label><label class="field-label">Baseline shift<input id="shift" type="number" step=".5" min="-50" max="50"></label></div>
     <label class="field-label">Text colour<input id="color" type="color"></label>
-    <label class="toggle"><input type="checkbox" id="fitWidth"><span>Fit original text width</span></label>
+    <label class="toggle"><input type="checkbox" id="fitWidth"><span>Lock original width</span></label>
     <label class="toggle"><input type="checkbox" id="reconstruct" checked><span>Reconstruct background</span></label>
     <button id="refit" class="secondary full">↻ Match original style again</button>
     <button id="pickStyle" class="secondary full">Copy style from another word</button>
@@ -80,5 +78,5 @@
   <div class="inspector-footer"><div class="shield">✓</div><div><strong>Original protected</strong><p>Exports are marked “EDITED MOCKUP”. Projects retain the original for future edits.</p></div></div>
  </aside>
 </main>
-<script src="vendor/ocr/tesseract.min.js"></script><script src="ocr-runtime.js"></script><script src="editor.js"></script><script src="ocr.js"></script><script src="features.js"></script>
-</body></html>
+<script src="vendor/ocr/tesseract.min.js"></script><script src="ocr-runtime.js"></script><script src="flow.js"></script><script src="editor.js"></script><script src="ocr.js"></script><script src="features.js"></script>
+<div id="dropzone" hidden>Drop an image or project to open</div><script src="studio.js"></script><script src="snaply.js"></script></body></html>
